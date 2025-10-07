@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Redirigiendo…</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#f7f7f7;color:#111}
+  .wrap{max-width:640px;margin:0 auto;padding:36px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh}
+  h1{font-size:1.25rem;margin:0 0 8px}
+  p{color:#555;margin:8px 0 0}
+  .btn{display:inline-block;margin-top:18px;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;background:#1366d6;color:#fff}
+  .small{font-size:0.9rem;color:#666;margin-top:12px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Redirigiendo al portal de alumnos...</h1>
+    <p id="msg" class="small">Si no se abre automáticamente, pulsa "Abrir en navegador".</p>
+
+    <a id="manualBtn" class="btn" href="https://alumnos.isie.mx" target="_blank" rel="noopener noreferrer">Abrir en navegador</a>
+
+    <p class="small">Si usas Android, prueba también el botón abajo:</p>
+    <a id="androidIntentBtn" class="btn" href="#">Abrir en Chrome (Android)</a>
+  </div>
+
+<script>
+(function(){
+  // Cambia a 'http://alumnos.isie.mx' si sabes que el destino no soporta HTTPS
+  const TARGET = 'https://alumnos.isie.mx';
+
+  // crea y hace click en un <a> (a veces permite navegación "similar a interacción")
+  function createAndClick(href, tgt){
+    const a = document.createElement('a');
+    a.href = href;
+    a.target = tgt || '_blank';
+    a.rel = 'noopener noreferrer';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function androidIntentUrl(url){
+    const withoutProtocol = url.replace(/^https?:\/\//i,'');
+    return 'intent://' + withoutProtocol + '#Intent;scheme=http;package=com.android.chrome;end';
+  }
+
+  function tryOpenAll() {
+    try {
+      const ua = navigator.userAgent || '';
+      // 1) Intent Android (chrome)
+      if (/android/i.test(ua)) {
+        try { window.location.href = androidIntentUrl(TARGET); } catch(e){}
+      }
+
+      // 2) window.open with different targets (some webviews respect '_system')
+      try { window.open(TARGET, '_system'); } catch(e){}
+      try { window.open(TARGET, '_blank'); } catch(e){}
+
+      // 3) anchor click programmatic
+      try { createAndClick(TARGET, '_blank'); } catch(e){}
+
+      // 4) final fallback: navigate current page
+      setTimeout(() => {
+        try { window.location.href = TARGET; } catch(e){}
+      }, 700);
+    } catch(err) {
+      console.error('Redirect attempts failed', err);
+      try { window.location.href = TARGET; } catch(e){}
+    }
+  }
+
+  // botón Android: construye intent y también abre target
+  document.getElementById('androidIntentBtn').addEventListener('click', function(e){
+    e.preventDefault();
+    try { window.location.href = androidIntentUrl(TARGET); } catch(e){}
+    try { window.open(TARGET, '_blank'); } catch(e){}
+  });
+
+  // Llamar al cargar
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(tryOpenAll, 300);
+  });
+})();
+</script>
+</body>
+</html>
